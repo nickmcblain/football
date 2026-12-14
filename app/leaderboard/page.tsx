@@ -143,8 +143,9 @@ export default function LeaderboardPage() {
       </div>
 
       <div className="mx-4 mt-4 overflow-hidden rounded-xl bg-white">
-        <div className={`grid ${TABLE_COLUMNS} items-center px-3 py-3 text-xs text-muted-foreground`}>
+        <div className={`grid ${TABLE_COLUMNS} items-center px-3 py-3 text-xs text-muted-foreground [&>*]:min-w-0`}>
           <span className="sr-only">Position</span>
+          <span aria-hidden="true" />
           <span>Player</span>
           <span className="text-center">P</span>
           <span className="text-center">W</span>
@@ -163,7 +164,7 @@ export default function LeaderboardPage() {
               key={entry.playerId}
               type="button"
               onClick={() => setPlayer(entry)}
-              className={`grid w-full ${TABLE_COLUMNS} items-center px-3 py-3 text-left ${rowBackground(entry.rank, index)}`}
+              className={`grid w-full ${TABLE_COLUMNS} items-center px-3 py-3 text-left [&>*]:min-w-0 ${rowBackground(entry.rank, index)}`}
             >
               <span className="text-sm text-muted-foreground">{entry.rank}</span>
               <span className="flex min-w-0 items-center gap-2">
