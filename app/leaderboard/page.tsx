@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
 import type { FormResult, LeaderboardEntry, Season, UpcomingFixture } from "@/lib/types";
+import { formatResult } from "@/lib/results";
 import {
   Dialog,
   DialogContent,
@@ -193,18 +194,26 @@ export default function LeaderboardPage() {
 
       <Dialog open={teamsOpen} onOpenChange={setTeamsOpen}>
         <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {fixture ? formatKickoff(fixture.date, fixture.time) : "Teams"}
-            </DialogTitle>
-          </DialogHeader>
-          {fixture && fixture.teamA.length + fixture.teamB.length === 0 ? (
-            <p className="text-muted-foreground">Teams have not been picked yet.</p>
+          {fixture ? (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-sm font-medium tracking-normal">
+                  {formatKickoff(fixture.date, fixture.time)}
+                </DialogTitle>
+                <p className="text-sm text-muted-foreground">
+                  {[fixture.location, fixture.pitch].filter(Boolean).join(" · ") || "Venue to be confirmed"}
+                </p>
+              </DialogHeader>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3">
+                <FixtureSide title="Light" players={fixture.teamA} />
+                <FixtureScore fixture={fixture} />
+                <FixtureSide title="Dark" players={fixture.teamB} align="right" />
+              </div>
+            </>
           ) : (
-            <div className="grid grid-cols-2 gap-4">
-              <Lineup title="Light" players={fixture?.teamA ?? []} />
-              <Lineup title="Dark" players={fixture?.teamB ?? []} />
-            </div>
+            <DialogHeader>
+              <DialogTitle>Teams</DialogTitle>
+            </DialogHeader>
           )}
         </DialogContent>
       </Dialog>
@@ -285,31 +294,49 @@ function SideMark({ label, tone }: { label: string; tone: "light" | "dark" }) {
   );
 }
 
-function Lineup({
+function FixtureSide({
   title,
   players,
+  align = "left",
 }: {
   title: string;
   players: UpcomingFixture["teamA"];
+  align?: "left" | "right";
 }) {
-  const order = { Attack: 0, Midfield: 1, Defense: 2 };
-  const sorted = [...players].sort(
-    (a, b) => order[a.position] - order[b.position] || a.name.localeCompare(b.name),
-  );
+  const names = [...players].sort((a, b) => a.name.localeCompare(b.name));
   return (
-    <div>
-      <div className="mb-2 text-sm font-medium">{title}</div>
-      {sorted.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nobody yet</p>
+    <div className={align === "right" ? "text-right" : "text-left"}>
+      <div className="text-sm font-medium">{title}</div>
+      {names.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">No one listed</p>
       ) : (
-        <ul className="space-y-2">
-          {sorted.map((person) => (
-            <li key={person.id}>
-              <div className="text-sm">{person.name}</div>
-              <div className="text-xs text-muted-foreground">{person.position}</div>
+        <ul className="mt-2 space-y-1">
+          {names.map((player) => (
+            <li key={player.id} className="text-sm">
+              {player.name}
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+function FixtureScore({ fixture }: { fixture: UpcomingFixture }) {
+  const hasScore = fixture.scoreA !== null && fixture.scoreB !== null && fixture.winner !== "Not Played";
+  return (
+    <div className="pt-5 text-center">
+      {hasScore ? (
+        <>
+          <div className="text-xl font-semibold tracking-wide">
+            {fixture.scoreA}–{fixture.scoreB}
+          </div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            {formatResult({ ...fixture, scoreA: null, scoreB: null })}
+          </div>
+        </>
+      ) : (
+        <div className="text-sm font-medium text-muted-foreground">{formatResult(fixture)}</div>
       )}
     </div>
   );
